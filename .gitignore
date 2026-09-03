@@ -1,0 +1,7 @@
+.vscode/
+.tmp/
+.DS_Store
+tests/
+.gitignore
+main
+main.c
