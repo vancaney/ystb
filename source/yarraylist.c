@@ -129,41 +129,37 @@ int y_arraylist_set_copy(y_arraylist *list, element_copy_func func)
     return YARRAYLIST_OK;
 }
 
-int y_arraylist_clone(const y_arraylist *src, y_arraylist *dst)
+y_arraylist *y_arraylist_clone(const y_arraylist *src)
 {
-    if (y_arraylist_valid(src) == YARRAYLIST_INVALID || dst == NULL)
-        return YARRAYLIST_ERROR;
-    if (src == dst)
-        return YARRAYLIST_ERROR;
-    if (y_arraylist_init_capacity(
-            dst,
-            src->element_size,
-            src->capacity) != YARRAYLIST_OK)
+    if (y_arraylist_valid(src) == YARRAYLIST_INVALID)
+        return NULL;
+    y_arraylist *clone_res = malloc(sizeof(y_arraylist));
+    if (clone_res == NULL)
+        return NULL;
+    if (y_arraylist_init_capacity(clone_res, src->element_size, src->capacity) != YARRAYLIST_OK)
     {
-        return YARRAYLIST_ERROR;
+        free(clone_res);
+        return NULL;
     }
-    dst->element_destroy_func = src->element_destroy_func;
-    dst->element_copy_func = src->element_copy_func;
-    dst->size = src->size;
-    if (src->size == 0)
-        return YARRAYLIST_OK;
-
-    if (dst->element_copy_func)
+    clone_res->element_destroy_func = src->element_destroy_func;
+    clone_res->element_copy_func = src->element_copy_func;
+    clone_res->size = src->size;
+    if (clone_res->size > 0)
     {
-        for (size_t i = 0; i < dst->size; i++)
+        if (clone_res->element_copy_func)
         {
-            void *d = (char *)dst->data + i * dst->element_size;
-            void *s = (char *)src->data + i * src->element_size;
-            dst->element_copy_func(d, s);
+            for(size_t i = 0; i < clone_res->size; ++i) {
+                void* d = y_arraylist_ptr(clone_res, i);
+                void* s = y_arraylist_ptr(src, i);
+                clone_res->element_copy_func(d, s);
+            }
+        }
+        else
+        {
+            memcpy(clone_res->data, src->data, clone_res->size * clone_res->element_size);
         }
     }
-    else
-    {
-        memcpy(dst->data,
-               src->data,
-               src->size * src->element_size);
-    }
-    return YARRAYLIST_OK;
+    return clone_res;
 }
 
 int y_arraylist_trim_to_size(y_arraylist *list)
