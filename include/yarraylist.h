@@ -50,7 +50,7 @@
 // Item local = { .name = "hello", .values = (int[]){1,2,3}, .value_count = 3 };
 // y_arraylist_add(&list, &local);
 // // local 和 list 内部的副本互不影响，local 之后想怎么用/怎么free都行
-typedef void (*element_destroy_func)(void *element);//释放元素中的指针成员，默认为NULL
+typedef void (*element_destroy_func)(void *element);           // 释放元素中的指针成员，默认为NULL
 typedef void (*element_copy_func)(void *dst, const void *src); // 深拷贝元素中的指针成员，默认为NULL
 
 typedef struct y_arraylist
@@ -83,15 +83,14 @@ int y_arraylist_detach(y_arraylist *list, size_t index, void *out);
 
 void *y_arraylist_get(const y_arraylist *list, size_t index);
 
-void *y_arraylist_front(y_arraylist *list);
-
-void *y_arraylist_back(y_arraylist *list);
-int y_arraylist_contains(y_arraylist *list, const void *item, int (*match)(const void *a, const void *b));
+void *y_arraylist_front(const y_arraylist *list);
+void *y_arraylist_back(const y_arraylist *list);
+int y_arraylist_contains(const y_arraylist *list, const void *item, int (*match)(const void *a, const void *b));
+size_t y_arraylist_size(const y_arraylist *list);
+int y_arraylist_is_empty(const y_arraylist *list);
 
 void y_arraylist_clear(y_arraylist *list);
 
-size_t y_arraylist_size(y_arraylist *list);
-int y_arraylist_is_empty(y_arraylist *list);
 void y_arraylist_sort(y_arraylist *list, int (*cmp)(const void *, const void *));
 void y_arraylist_sort_particular(y_arraylist *list, size_t start_index, size_t end_index, int (*cmp)(const void *a, const void *b));
 void y_arraylist_free(y_arraylist *list);

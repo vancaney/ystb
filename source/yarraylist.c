@@ -381,7 +381,7 @@ void *y_arraylist_get(const y_arraylist *list, size_t index)
     return y_arraylist_ptr(list, index);
 }
 
-void *y_arraylist_front(y_arraylist *list)
+void *y_arraylist_front(const y_arraylist *list)
 {
     if (y_arraylist_valid(list) == YARRAYLIST_INVALID)
         return NULL;
@@ -390,7 +390,7 @@ void *y_arraylist_front(y_arraylist *list)
     return y_arraylist_get(list, 0);
 }
 
-void *y_arraylist_back(y_arraylist *list)
+void *y_arraylist_back(const y_arraylist *list)
 {
     if (y_arraylist_valid(list) == YARRAYLIST_INVALID)
         return NULL;
@@ -399,7 +399,7 @@ void *y_arraylist_back(y_arraylist *list)
     return y_arraylist_get(list, list->size - 1);
 }
 
-int y_arraylist_contains(y_arraylist *list, const void *item, int (*match)(const void *a, const void *b))
+int y_arraylist_contains(const y_arraylist *list, const void *item, int (*match)(const void *a, const void *b))
 {
     if (y_arraylist_valid(list) == YARRAYLIST_INVALID)
         return YARRAYLIST_ERROR;
@@ -433,9 +433,9 @@ void y_arraylist_clear(y_arraylist *list)
     list->mod_count++;
 }
 
-size_t y_arraylist_size(y_arraylist *list) { return list ? list->size : 0; }
+size_t y_arraylist_size(const y_arraylist *list) { return list ? list->size : 0; }
 
-int y_arraylist_is_empty(y_arraylist *list)
+int y_arraylist_is_empty(const y_arraylist *list)
 {
     if (y_arraylist_valid(list) == YARRAYLIST_INVALID)
         return YARRAYLIST_ERROR;
