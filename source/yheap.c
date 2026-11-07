@@ -53,36 +53,21 @@ static inline void *y_heap_ptr(const y_heap *heap, size_t index)
     return (char *)heap->data + index * heap->element_size;
 }
 
-/*
- * 交换两个元素
- *
- * 注意：
- * heap->data 是连续内存，因此不能：
- *
- *     y_swap(&heap->data[index], ...)
- *
- * 因为 data 不是 void* 数组。
- *
- * 必须交换 element_size 个字节。
- */
 static void y_heap_swap(y_heap *heap, size_t a, size_t b)
 {
     if (a == b)
         return;
 
-    void *pa = y_heap_ptr(heap, a);
-    void *pb = y_heap_ptr(heap, b);
+    char *pa = y_heap_ptr(heap, a);
+    char *pb = y_heap_ptr(heap, b);
 
-    void *temp = malloc(heap->element_size);
-
-    if (temp == NULL)
-        return;
-
-    memcpy(temp, pa, heap->element_size);
-    memcpy(pa, pb, heap->element_size);
-    memcpy(pb, temp, heap->element_size);
-
-    free(temp);
+    // 逐字节交换
+    for (size_t i = 0; i < heap->element_size; i++)
+    {
+        char temp = pa[i];
+        pa[i] = pb[i];
+        pb[i] = temp;
+    }
 }
 
 /*
