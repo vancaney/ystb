@@ -205,16 +205,13 @@ HashMap iterators also track `mod_count` so that external modifications can inva
 Example:
 
 ```c
-y_iterator *it = hashmap_iterator(&map);
-
-while (y_iterator_has_next(it)) {
-    entry *e = y_iterator_next(it);
-
+y_iterator *it = hashmap_iterator(&hashmap);
+y_hashmap_foreach(e, it)
+{
     /* use e */
 
     /* y_iterator_remove(it); */
 }
-
 y_iterator_destroy(it);
 ```
 
