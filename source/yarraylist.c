@@ -275,16 +275,7 @@ int y_arraylist_set(y_arraylist *list, size_t index, const void *item)
     if (item == dest)
         return YARRAYLIST_OK;
 
-    void *temp = malloc(list->element_size);
-
-    if (temp == NULL)
-        return YARRAYLIST_ERROR;
-
-    memcpy(temp, item, list->element_size);
-
-    memcpy(dest, temp, list->element_size);
-
-    free(temp);
+    memmove(dest, item, list->element_size);
     list->mod_count++;
 
     return YARRAYLIST_OK;
