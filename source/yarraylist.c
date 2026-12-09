@@ -11,6 +11,9 @@ static inline int y_arraylist_valid(const y_arraylist *list)
     if (list->element_size == 0)
         return YARRAYLIST_INVALID;
 
+    if (list->capacity > SIZE_MAX / list->element_size)
+        return YARRAYLIST_INVALID;
+
     if (list->capacity > 0 && list->data == NULL)
         return YARRAYLIST_INVALID;
 
@@ -20,19 +23,25 @@ static inline int y_arraylist_valid(const y_arraylist *list)
     return YARRAYLIST_VALID;
 }
 
-static inline int y_arraylist_ptr_inside(
+static inline int y_arraylist_range_overlaps(
     const y_arraylist *list,
-    const void *ptr)
+    const void *ptr,
+    size_t length)
 {
-    if (list->data == NULL || list->capacity == 0 || ptr == NULL)
+    if (list->data == NULL || ptr == NULL || length == 0)
         return 0;
 
     uintptr_t begin = (uintptr_t)list->data;
-    uintptr_t end =
-        begin + list->capacity * list->element_size;
     uintptr_t p = (uintptr_t)ptr;
+    size_t list_bytes = list->capacity * list->element_size;
 
-    return p >= begin && p < end;
+    // 地址范围溢出时拒绝该缓冲区，避免不安全的 memcpy。
+    if (p > UINTPTR_MAX - length || begin > UINTPTR_MAX - list_bytes)
+        return 1;
+
+    uintptr_t end = begin + list_bytes;
+    uintptr_t out_end = p + length;
+    return p < end && begin < out_end;
 }
 
 static inline int y_arraylist_resize(y_arraylist *list)
@@ -101,8 +110,6 @@ int y_arraylist_init_capacity(
     list->capacity = capacity;
     list->element_size = element_size;
     list->mod_count = 0;
-    list->element_copy_func = NULL;
-    list->element_destroy_func = NULL;
 
     return YARRAYLIST_OK;
 }
@@ -110,19 +117,6 @@ int y_arraylist_init_capacity(
 int y_arraylist_init(y_arraylist *list, size_t element_size)
 {
     return y_arraylist_init_capacity(list, element_size, YARRAYLIST_DEFAULT_CAPACITY);
-}
-
-int y_arraylist_deepcopymode(y_arraylist *list, element_copy_func copy_func, element_destroy_func destroy_func)
-{
-    if (y_arraylist_valid(list) == YARRAYLIST_INVALID)
-        return YARRAYLIST_ERROR;
-    if (list->size != 0)
-        return YARRAYLIST_ERROR;
-    if ((copy_func == NULL) || (destroy_func == NULL))
-        return YARRAYLIST_ERROR;
-    list->element_copy_func = copy_func;
-    list->element_destroy_func = destroy_func;
-    return YARRAYLIST_OK;
 }
 
 y_arraylist *y_arraylist_clone(const y_arraylist *src)
@@ -137,25 +131,13 @@ y_arraylist *y_arraylist_clone(const y_arraylist *src)
         free(clone_res);
         return NULL;
     }
-    clone_res->element_destroy_func = src->element_destroy_func;
-    clone_res->element_copy_func = src->element_copy_func;
-    clone_res->size = src->size;
-    if (clone_res->size > 0)
+
+    if (src->size > 0)
     {
-        if (clone_res->element_copy_func)
-        {
-            for (size_t i = 0; i < clone_res->size; ++i)
-            {
-                void *d = y_arraylist_ptr(clone_res, i);
-                void *s = y_arraylist_ptr(src, i);
-                clone_res->element_copy_func(d, s);
-            }
-        }
-        else
-        {
-            memcpy(clone_res->data, src->data, clone_res->size * clone_res->element_size);
-        }
+        memcpy(clone_res->data, src->data, src->size * src->element_size);
     }
+
+    clone_res->size = src->size;
     return clone_res;
 }
 
@@ -211,20 +193,29 @@ int y_arraylist_add(y_arraylist *list, const void *item)
             return YARRAYLIST_ERROR;
         }
         dest = y_arraylist_ptr(list, list->size);
-        if (list->element_copy_func)
-            list->element_copy_func(dest, temp);
-        else
-            memcpy(dest, temp, list->element_size);
+        memcpy(dest, temp, list->element_size);
+
         free(temp);
     }
     else
     {
         // 不扩容，目标与源地址不重叠，直接复制
         dest = y_arraylist_ptr(list, list->size);
-        if (list->element_copy_func)
-            list->element_copy_func(dest, item);
+        if (y_arraylist_range_overlaps(list, item, list->element_size))
+        {
+            void *temp = malloc(list->element_size);
+            if (temp == NULL)
+                return YARRAYLIST_ERROR;
+
+            memcpy(temp, item, list->element_size);
+            memcpy(dest, temp, list->element_size);
+
+            free(temp);
+        }
         else
+        {
             memcpy(dest, item, list->element_size);
+        }
     }
 
     list->size++;
@@ -260,10 +251,7 @@ int y_arraylist_insert(y_arraylist *list, size_t index, const void *item)
     memmove((char *)dest + list->element_size, dest,
             (list->size - index) * list->element_size);
 
-    if (list->element_copy_func)
-        list->element_copy_func(dest, temp);
-    else
-        memcpy(dest, temp, list->element_size);
+    memcpy(dest, temp, list->element_size);
 
     free(temp);
 
@@ -294,18 +282,9 @@ int y_arraylist_set(y_arraylist *list, size_t index, const void *item)
 
     memcpy(temp, item, list->element_size);
 
-    if (list->element_destroy_func)
-    {
-        list->element_destroy_func(dest);
-    }
-
-    if (list->element_copy_func)
-        list->element_copy_func(dest, temp);
-    else
-        memcpy(dest, temp, list->element_size);
+    memcpy(dest, temp, list->element_size);
 
     free(temp);
-
     list->mod_count++;
 
     return YARRAYLIST_OK;
@@ -319,10 +298,6 @@ int y_arraylist_remove(y_arraylist *list, size_t index)
         return YARRAYLIST_ERROR;
 
     void *dest = y_arraylist_ptr(list, index);
-    if (list->element_destroy_func)
-    {
-        list->element_destroy_func(dest);
-    }
     memmove(dest,
             (char *)dest + list->element_size,
             (list->size - index - 1) * list->element_size);
@@ -342,8 +317,8 @@ int y_arraylist_detach(y_arraylist *list, size_t index, void *out)
     if (out == NULL)
         return YARRAYLIST_ERROR;
 
-    // out 不能指向 ArrayList 内部
-    if (y_arraylist_ptr_inside(list, out))
+    // out 的整个写入范围都不能与 ArrayList 内部数据重叠。
+    if (y_arraylist_range_overlaps(list, out, list->element_size))
         return YARRAYLIST_ERROR;
 
     void *dest = y_arraylist_ptr(list, index);
@@ -417,20 +392,16 @@ void y_arraylist_clear(y_arraylist *list)
     if (y_arraylist_valid(list) == YARRAYLIST_INVALID)
         return;
 
-    if (list->element_destroy_func)
-    {
-        for (size_t i = 0; i < list->size; i++)
-        {
-            list->element_destroy_func(
-                y_arraylist_ptr(list, i));
-        }
-    }
-
     list->size = 0;
     list->mod_count++;
 }
 
-size_t y_arraylist_size(const y_arraylist *list) { return list ? list->size : 0; }
+size_t y_arraylist_size(const y_arraylist *list)
+{
+    if (y_arraylist_valid(list) == YARRAYLIST_INVALID)
+        return 0;
+    return list->size;
+}
 
 int y_arraylist_is_empty(const y_arraylist *list)
 {
@@ -475,20 +446,10 @@ void y_arraylist_free(y_arraylist *list)
 {
     if (list == NULL)
         return;
-    if (list->element_destroy_func)
-    {
-        for (size_t i = 0; i < list->size; i++)
-        {
-            list->element_destroy_func(
-                y_arraylist_ptr(list, i));
-        }
-    }
     free(list->data);
     list->data = NULL;
     list->size = 0;
     list->capacity = 0;
     list->element_size = 0;
     list->mod_count = 0;
-    list->element_destroy_func = NULL;
-    list->element_copy_func = NULL;
 }

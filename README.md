@@ -154,8 +154,6 @@ and function pointers for operations such as:
 
 ```c
 compare_func
-element_copy_func
-element_destroy_func
 ```
 
 For example:
@@ -169,7 +167,7 @@ int value = 42;
 y_arraylist_add(&list, &value);
 ```
 
-For structures containing owned pointers, optional copy/destroy callbacks can be supplied so the container can perform the appropriate object-level operations.
+`y_arraylist` copies elements as raw bytes. For structures containing pointers, the caller is responsible for managing pointer ownership and lifetime.
 
 ## HashMap
 

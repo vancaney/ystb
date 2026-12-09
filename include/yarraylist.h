@@ -1,9 +1,9 @@
 #ifndef YARRAYLIST_H
 #define YARRAYLIST_H
 
-#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 
 #define YARRAYLIST_OK 1
 #define YARRAYLIST_ERROR -1
@@ -15,44 +15,11 @@
 #define YARRAYLIST_ISNOTEMPTY 0
 #define YARRAYLIST_DEFAULT_CAPACITY 10
 
-// typedef struct {
-//     char *name;
-//     int  *values;
-//     int   value_count;
-// } Item;
-
-// void item_copy(void *dst_v, const void *src_v) {
-//     Item *dst = (Item *)dst_v;
-//     const Item *src = (const Item *)src_v;
-
-//     dst->name = src->name ? strdup(src->name) : NULL;
-
-//     if (src->values && src->value_count > 0) {
-//         dst->values = malloc(sizeof(int) * src->value_count);
-//         memcpy(dst->values, src->values, sizeof(int) * src->value_count);
-//     } else {
-//         dst->values = NULL;
-//     }
-// }
-
-// void item_destroy(void *elem_v) {
-//     Item *elem = (Item *)elem_v;
-//     free(elem->name);
-//     free(elem->values);
-// }
-
 // // 使用
 // y_arraylist list;
 // y_arraylist_init(&list, sizeof(Item));
-// y_arraylist_set_destroy(&list, item_destroy);
-// y_arraylist_set_copy(&list, item_copy);
 
-// Item local = { .name = "hello", .values = (int[]){1,2,3}, .value_count = 3 };
-// y_arraylist_add(&list, &local);
-// // local 和 list 内部的副本互不影响，local 之后想怎么用/怎么free都行
-typedef void (*element_destroy_func)(void *element);           // 释放元素中的指针成员，默认为NULL
-typedef void (*element_copy_func)(void *dst, const void *src); // 深拷贝元素中的指针成员，默认为NULL
-
+// 元素按字节浅拷贝；含指针的结构体由调用者管理指针所有权。
 typedef struct y_arraylist
 {
     void *data;          // 实际数据区域
@@ -60,13 +27,11 @@ typedef struct y_arraylist
     size_t size;         // 元素数量
     size_t element_size; // 单个元素大小
     size_t mod_count;    // 修改次数
-    element_destroy_func element_destroy_func;
-    element_copy_func element_copy_func;
 } y_arraylist;
 
+// 初始化函数要求 list 尚未初始化；再次初始化前先调用 y_arraylist_free。
 int y_arraylist_init_capacity(y_arraylist *list, size_t element_size, size_t capacity);
 int y_arraylist_init(y_arraylist *list, size_t element_size);
-int y_arraylist_deepcopymode(y_arraylist *list, element_copy_func copy_func, element_destroy_func destroy_func);
 y_arraylist *y_arraylist_clone(const y_arraylist *src);
 
 int y_arraylist_trim_to_size(y_arraylist *list);
