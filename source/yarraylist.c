@@ -80,30 +80,29 @@ int y_arraylist_init_capacity(
     if (list == NULL || element_size == 0)
         return YARRAYLIST_ERROR;
 
-    list->data = NULL;
-    list->size = 0;
-    list->capacity = 0;
-    list->element_size = element_size;
-    list->mod_count = 0;
-    list->element_destroy_func = NULL;
-    list->element_copy_func = NULL;
-
-    if (capacity != 0 &&
-        element_size > SIZE_MAX / capacity)
+    // 检查乘法溢出
+    if (capacity > SIZE_MAX / element_size)
         return YARRAYLIST_ERROR;
 
+    void *data = NULL;
+
+    // 先分配内存，不修改 list
     if (capacity != 0)
     {
-        list->data = malloc(capacity * element_size);
+        data = malloc(capacity * element_size);
 
-        if (list->data == NULL)
-        {
-            list->element_size = 0;
+        if (data == NULL)
             return YARRAYLIST_ERROR;
-        }
-
-        list->capacity = capacity;
     }
+
+    // 所有操作成功后，统一提交状态
+    list->data = data;
+    list->size = 0;
+    list->capacity = capacity;
+    list->element_size = element_size;
+    list->mod_count = 0;
+    list->element_copy_func = NULL;
+    list->element_destroy_func = NULL;
 
     return YARRAYLIST_OK;
 }
@@ -113,11 +112,15 @@ int y_arraylist_init(y_arraylist *list, size_t element_size)
     return y_arraylist_init_capacity(list, element_size, YARRAYLIST_DEFAULT_CAPACITY);
 }
 
-int y_arraylist_deepcopymode(y_arraylist *list, element_copy_func copy_func, element_destroy_func destroy_func){
+int y_arraylist_deepcopymode(y_arraylist *list, element_copy_func copy_func, element_destroy_func destroy_func)
+{
     if (y_arraylist_valid(list) == YARRAYLIST_INVALID)
         return YARRAYLIST_ERROR;
+    if (list->size != 0)
+        return YARRAYLIST_ERROR;
+    if ((copy_func == NULL) || (destroy_func == NULL))
+        return YARRAYLIST_ERROR;
     list->element_copy_func = copy_func;
-    
     list->element_destroy_func = destroy_func;
     return YARRAYLIST_OK;
 }
@@ -141,9 +144,10 @@ y_arraylist *y_arraylist_clone(const y_arraylist *src)
     {
         if (clone_res->element_copy_func)
         {
-            for(size_t i = 0; i < clone_res->size; ++i) {
-                void* d = y_arraylist_ptr(clone_res, i);
-                void* s = y_arraylist_ptr(src, i);
+            for (size_t i = 0; i < clone_res->size; ++i)
+            {
+                void *d = y_arraylist_ptr(clone_res, i);
+                void *s = y_arraylist_ptr(src, i);
                 clone_res->element_copy_func(d, s);
             }
         }
