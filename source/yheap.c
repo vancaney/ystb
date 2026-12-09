@@ -294,11 +294,7 @@ int y_heap_init(
     heap->capacity = 0;
     heap->element_size = element_size;
     heap->mod_count = 0;
-
     heap->compare = cmp;
-
-    heap->element_destroy_func = NULL;
-    heap->element_copy_func = NULL;
 
     return Y_HEAP_OK;
 }
@@ -350,31 +346,7 @@ int y_heap__init_capacity(
     heap->capacity = capacity;
     heap->element_size = element_size;
     heap->mod_count = 0;
-
     heap->compare = cmp;
-
-    heap->element_destroy_func = NULL;
-    heap->element_copy_func = NULL;
-
-    return Y_HEAP_OK;
-}
-
-int y_heap_set_destroy(y_heap *heap, element_destroy_func func)
-{
-    if (!y_heap_valid(heap))
-        return Y_HEAP_ERR;
-
-    heap->element_destroy_func = func;
-
-    return Y_HEAP_OK;
-}
-
-int y_heap_set_copy(y_heap *heap, element_copy_func func)
-{
-    if (!y_heap_valid(heap))
-        return Y_HEAP_ERR;
-
-    heap->element_copy_func = func;
 
     return Y_HEAP_OK;
 }
@@ -459,19 +431,10 @@ int y_heap_offer(y_heap *heap, const void *item)
      * 如果用户提供了深拷贝函数，
      * 修复内部指针成员。
      */
-    if (heap->element_copy_func)
-    {
-        heap->element_copy_func(
-            dest,
-            temp);
-    }
-    else
-    {
-        memcpy(
-            dest,
-            temp,
-            heap->element_size);
-    }
+    memcpy(
+        dest,
+        temp,
+        heap->element_size);
 
     free(temp);
 
@@ -666,12 +629,6 @@ int y_heap_remove(
      */
     if (heap->size == 1)
     {
-        if (heap->element_destroy_func)
-        {
-            heap->element_destroy_func(
-                y_heap_ptr(heap, 0));
-        }
-
         heap->size = 0;
         heap->mod_count++;
 
@@ -683,11 +640,6 @@ int y_heap_remove(
      */
     if (target == heap->size - 1)
     {
-        if (heap->element_destroy_func)
-        {
-            heap->element_destroy_func(
-                y_heap_ptr(heap, target));
-        }
 
         heap->size--;
         heap->mod_count++;
@@ -701,12 +653,6 @@ int y_heap_remove(
      * 先销毁 target 原来的元素，
      * 因为它马上会被最后一个元素覆盖。
      */
-    if (heap->element_destroy_func)
-    {
-        heap->element_destroy_func(
-            y_heap_ptr(heap, target));
-    }
-
     /*
      * 最后一个元素移动到 target
      */
@@ -785,20 +731,6 @@ void y_free_heap(y_heap *heap)
     if (heap == NULL)
         return;
 
-    /*
-     * 释放每一个元素内部的资源
-     */
-    if (heap->element_destroy_func)
-    {
-        for (size_t i = 0;
-             i < heap->size;
-             i++)
-        {
-            heap->element_destroy_func(
-                y_heap_ptr(heap, i));
-        }
-    }
-
     free(heap->data);
 
     /*
@@ -811,6 +743,4 @@ void y_free_heap(y_heap *heap)
     heap->mod_count = 0;
 
     heap->compare = NULL;
-    heap->element_destroy_func = NULL;
-    heap->element_copy_func = NULL;
 }

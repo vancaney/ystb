@@ -17,37 +17,16 @@ void y_dlist_init(y_doubly_linked_list *list, size_t node_size)
     list->tail = NULL;
     list->size = 0;
     list->node_size = node_size;
-    list->df = NULL;
-    list->cf = NULL;
-}
-
-int y_dlist_set_destroy(y_doubly_linked_list *list, element_destroy_f func)
-{
-    if (y_dlist_valid(list) == YDOUBLELINKEDLIST_INVALID)
-        return YDOUBLELINKEDLIST_ERROR;
-    list->df = func;
-    return YDOUBLELINKEDLIST_OK;
-}
-
-int y_dlist_set_copy(y_doubly_linked_list *list, element_copy_f func)
-{
-    if (y_dlist_valid(list) == YDOUBLELINKEDLIST_INVALID)
-        return YDOUBLELINKEDLIST_ERROR;
-    list->cf = func;
-    return YDOUBLELINKEDLIST_OK;
 }
 
 void y_dlist_insert_head(y_doubly_linked_list *list, void *data)
 {
-    if (y_dlist_valid(list) == YDOUBLELINKEDLIST_INVALID)
+    if (y_dlist_valid(list) == YDOUBLELINKEDLIST_INVALID || data == NULL)
         return;
     y_node *new_node = create_node(list->node_size);
     if (!new_node)
         return;
-    if (list->cf)
-        list->cf(new_node->data, data);
-    else
-        memcpy(new_node->data, data, list->node_size);
+    memcpy(new_node->data, data, list->node_size);
     new_node->next = list->head;
     new_node->prev = NULL;
     if (list->head)
@@ -60,15 +39,12 @@ void y_dlist_insert_head(y_doubly_linked_list *list, void *data)
 
 void y_dlist_insert_tail(y_doubly_linked_list *list, void *data)
 {
-    if (y_dlist_valid(list) == YDOUBLELINKEDLIST_INVALID)
+    if (y_dlist_valid(list) == YDOUBLELINKEDLIST_INVALID || data == NULL)
         return;
     y_node *new_node = create_node(list->node_size);
     if (!new_node)
         return;
-    if (list->cf)
-        list->cf(new_node->data, data);
-    else
-        memcpy(new_node->data, data, list->node_size);
+    memcpy(new_node->data, data, list->node_size);
     new_node->next = NULL;
     new_node->prev = list->tail;
     if (list->tail)
@@ -130,10 +106,6 @@ void y_dlist_delete(y_doubly_linked_list *list, size_t index)
         temp->next->prev = temp->prev;
     }
 
-    if (list->df)
-    {
-        list->df(temp->data);
-    }
     free(temp->data);
     free(temp);
     list->size--;
@@ -147,18 +119,12 @@ void y_dlist_free(y_doubly_linked_list *list)
     while (temp)
     {
         y_node *next = temp->next;
-        if (list->df)
-        {
-            list->df(temp->data);
-        }
         free(temp->data);
         free(temp);
         temp = next;
     }
     list->head = list->tail = NULL;
     list->size = 0;
-    list->df = NULL;
-    list->cf = NULL;
 }
 
 // 获取链表长度

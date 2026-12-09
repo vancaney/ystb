@@ -80,28 +80,11 @@ int y_stack_init_capacity(y_stack *stack, size_t element_size, size_t capacity)
     stack->capacity = capacity;
     stack->element_size = element_size;
     stack->mod_count = 0;
-    stack->element_destroy_func = NULL;
-    stack->element_copy_func = NULL;
     return YSTACK_OK;
 }
 int y_stack_init(y_stack *stack, size_t element_size)
 {
     return y_stack_init_capacity(stack, element_size, YSTACK_DEFAULT_CAPACITY);
-}
-
-int y_stack_set_destroy(y_stack *stack, element_destroy_func func)
-{
-    if (!y_stack_valid(stack))
-        return YSTACK_ERR;
-    stack->element_destroy_func = func;
-    return YSTACK_OK;
-}
-int y_stack_set_copy(y_stack *stack, element_copy_func func)
-{
-    if (!y_stack_valid(stack))
-        return YSTACK_ERR;
-    stack->element_copy_func = func;
-    return YSTACK_OK;
 }
 
 int y_stack_is_empty(y_stack *stack)
@@ -140,10 +123,7 @@ int y_stack_push(y_stack *stack, void *item)
             return YSTACK_ERR;
         }
         dest = y_stack_ptr(stack, stack->size);
-        if (stack->element_copy_func)
-            stack->element_copy_func(dest, temp);
-        else
-            memcpy(dest, temp, stack->element_size);
+        memcpy(dest, temp, stack->element_size);
 
         free(temp);
     }
@@ -152,10 +132,7 @@ int y_stack_push(y_stack *stack, void *item)
         // 不扩容，目标与源地址不重叠，直接复制
         dest = y_stack_ptr(stack, stack->size);
 
-        if (stack->element_copy_func)
-            stack->element_copy_func(dest, item);
-        else
-            memcpy(dest, item, stack->element_size);
+        memcpy(dest, item, stack->element_size);
     }
 
     stack->size++; // 增加栈的大小
@@ -189,15 +166,6 @@ void y_stack_free(y_stack *stack)
     if (stack == NULL)
         return;
 
-    // 如果有元素销毁函数，释放每个元素持有的资源
-    if (stack->element_destroy_func)
-    {
-        for (size_t i = 0; i < stack->size; i++)
-        {
-            stack->element_destroy_func(y_stack_ptr(stack, i));
-        }
-    }
-
     // 释放底层数组内存
     free(stack->data);
     stack->data = NULL;
@@ -205,6 +173,4 @@ void y_stack_free(y_stack *stack)
     stack->capacity = 0;
     stack->element_size = 0;
     stack->mod_count = 0;
-    stack->element_destroy_func = NULL;
-    stack->element_copy_func = NULL;
 }

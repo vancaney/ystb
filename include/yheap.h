@@ -19,8 +19,6 @@
  * 用于决定堆的优先级关系（小根堆/大根堆）。
  */
 typedef int (*compare_func)(const void *, const void *);
-typedef void (*element_destroy_func)(void *element);           // 释放元素中的指针成员，默认为NULL
-typedef void (*element_copy_func)(void *dst, const void *src); // 深拷贝元素中的指针成员，默认为NULL
 
 typedef struct y_heap
 {
@@ -30,15 +28,12 @@ typedef struct y_heap
     size_t element_size; // 单个元素大小
     size_t mod_count;    // 修改次数
     compare_func compare;
-    element_destroy_func element_destroy_func;
-    element_copy_func element_copy_func;
 } y_heap;
 
+// 元素按字节浅拷贝；含指针元素的生命周期由调用方管理。
 // data数组通过懒加载在实际需要插入元素的时候再分配空间，初始化堆不会给data分配内存。
 int y_heap_init(y_heap *heap, size_t element_size, compare_func cmp);
 int y_heap__init_capacity(y_heap *heap, size_t element_size, compare_func cmp, size_t capacity);
-int y_heap_set_destroy(y_heap *heap, element_destroy_func func);
-int y_heap_set_copy(y_heap *heap, element_copy_func func);
 
 size_t heap_size(y_heap *heap);
 
