@@ -2,7 +2,7 @@
 
 A generic data structure library written in C.
 
-The project uses `void *`, element sizes, comparison functions, and optional copy/destroy callbacks to provide reusable containers without relying on C++ templates.
+The project uses `void *`, element sizes, comparison functions, and byte-wise element copies to provide reusable containers without relying on C++ templates. The stack also supports optional element copy/destroy callbacks.
 
 ## Data Structures
 
@@ -23,26 +23,13 @@ mycdatastructure/
 ├── source/               # Implementations
 ├── tests/
 │   └── test_all.c        # Test suite
-├── main.c                # Example/demo program
 ├── build.sh              # Build, test and sanitizer entry point
 └── README.md
 ```
 
 ## Build
 
-The default command builds the existing `main.c` program:
-
-```bash
-./build.sh
-```
-
-or:
-
-```bash
-./build.sh build
-```
-
-The script automatically selects the platform-specific `qsort_r` feature definition and supplies `<stdint.h>` during compilation. This keeps the existing source files unchanged.
+`./build.sh` and `./build.sh build` expect a `main.c` file in the repository root. This repository does not currently include one, so those commands fail until an application entry point is added. To build and run the full test suite, use `./build.sh test` as described below. The script selects the platform-specific `qsort_r` feature definition and includes `<stdint.h>` during compilation.
 
 ## Test
 
@@ -67,7 +54,8 @@ The test suite covers:
 - Trim to size
 - Clone
 - Empty and boundary cases
-- Copy/destroy callbacks
+- Shallow copy of pointer-containing elements
+- Partial-overlap rejection for detach output buffers
 
 ### Doubly Linked List
 
@@ -78,7 +66,9 @@ The test suite covers:
 - Full sorting
 - Partial sorting
 - Boundary cases
-- Copy/destroy callbacks
+- Null insert handling
+- Head and tail deletion
+- Shallow copy of pointer-containing elements
 
 ### HashMap
 
@@ -113,6 +103,8 @@ The test suite covers:
 - Empty behavior
 - Ordered removal
 - Arbitrary element removal
+- Heap growth when an inserted value points into heap storage
+- Shallow copy of pointer-containing elements
 
 ### Priority Queue
 
@@ -167,7 +159,7 @@ int value = 42;
 y_arraylist_add(&list, &value);
 ```
 
-`y_arraylist` copies elements as raw bytes. For structures containing pointers, the caller is responsible for managing pointer ownership and lifetime.
+ArrayList, Doubly Linked List, Heap, and Priority Queue copy elements as raw bytes. For structures containing pointers, the caller is responsible for managing pointer ownership and lifetime. The Stack supports optional copy/destroy callbacks.
 
 ## HashMap
 
@@ -215,15 +207,7 @@ y_iterator_destroy(it);
 
 ## Memory Model
 
-The current containers store copies of fixed-size element data.
-
-When no copy callback is supplied, copying is byte-wise. Therefore, structures containing pointers are shallow-copied unless an appropriate copy callback is configured.
-
-For containers that support copy/destroy callbacks:
-
-- the copy callback is responsible for establishing the element's owned resources;
-- the destroy callback is responsible for releasing resources owned by the element;
-- APIs that return an element to the caller follow the ownership semantics defined by the existing implementation.
+The containers store copies of fixed-size element data. ArrayList, Doubly Linked List, Heap, and Priority Queue use byte-wise shallow copies and do not release pointer members when elements are removed or containers are freed. The caller must manage those resources. Stack supports optional callbacks to copy and release element-owned resources.
 
 HashMap allocates and owns its stored key/value buffers internally and releases them when entries are removed, cleared, or when the map is freed.
 
@@ -254,7 +238,7 @@ Sorting operations are generally O(n log n).
 ## Development Commands
 
 ```bash
-./build.sh              # build main
+./build.sh              # build main (requires a root-level main.c)
 ./build.sh test         # build and run tests
 ./build.sh sanitize     # ASan + UBSan test run
 ./build.sh clean        # clean generated binaries
@@ -263,7 +247,7 @@ Sorting operations are generally O(n log n).
 
 ## Scope
 
-This repository is primarily a C data-structure implementation and learning project. The test suite validates the existing public APIs without changing the container implementations.
+This repository is primarily a C data-structure implementation and learning project. The test suite exercises the public container APIs, including boundary and memory ownership behavior.
 
 ## License
 
