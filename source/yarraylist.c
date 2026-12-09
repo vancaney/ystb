@@ -113,19 +113,12 @@ int y_arraylist_init(y_arraylist *list, size_t element_size)
     return y_arraylist_init_capacity(list, element_size, YARRAYLIST_DEFAULT_CAPACITY);
 }
 
-int y_arraylist_set_destroy(y_arraylist *list, element_destroy_func func)
-{
+int y_arraylist_deepcopymode(y_arraylist *list, element_copy_func copy_func, element_destroy_func destroy_func){
     if (y_arraylist_valid(list) == YARRAYLIST_INVALID)
         return YARRAYLIST_ERROR;
-    list->element_destroy_func = func;
-    return YARRAYLIST_OK;
-}
-
-int y_arraylist_set_copy(y_arraylist *list, element_copy_func func)
-{
-    if (y_arraylist_valid(list) == YARRAYLIST_INVALID)
-        return YARRAYLIST_ERROR;
-    list->element_copy_func = func;
+    list->element_copy_func = copy_func;
+    
+    list->element_destroy_func = destroy_func;
     return YARRAYLIST_OK;
 }
 

@@ -66,8 +66,7 @@ typedef struct y_arraylist
 
 int y_arraylist_init_capacity(y_arraylist *list, size_t element_size, size_t capacity);
 int y_arraylist_init(y_arraylist *list, size_t element_size);
-int y_arraylist_set_destroy(y_arraylist *list, element_destroy_func func);
-int y_arraylist_set_copy(y_arraylist *list, element_copy_func func);
+int y_arraylist_deepcopymode(y_arraylist *list, element_copy_func copy_func, element_destroy_func destroy_func);
 y_arraylist *y_arraylist_clone(const y_arraylist *src);
 
 int y_arraylist_trim_to_size(y_arraylist *list);
